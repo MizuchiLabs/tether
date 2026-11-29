@@ -10,6 +10,7 @@
 
 <script lang="ts">
 	import type { Sections, TraefikConfig } from '#lib/api.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import * as Empty from '#lib/components/ui/empty/index.js';
@@ -30,14 +31,20 @@
 		RouteIcon,
 		SearchIcon,
 		SearchXIcon,
+		ServerIcon,
 		WorkflowIcon,
 		XIcon
 	} from '@lucide/svelte';
-	import { dump as toTOML } from 'js-toml';
+	import { load as fromTOML, dump as toTOML } from 'js-toml';
+	import { stringifyTokenStyle, type ThemedToken } from 'shiki';
 	import { toast } from 'svelte-sonner';
 	import YAML from 'yaml';
 
-	let { config }: { config: TraefikConfig } = $props();
+	let {
+		config,
+		sources,
+		source = $bindable()
+	}: { config: TraefikConfig; sources: Record<string, string[]>; source: string } = $props();
 
 	const FILTERS = [
 		{ value: 'all', label: 'All', noun: 'entries', icon: GlobeIcon },
@@ -51,7 +58,7 @@
 		{ value: 'yaml', label: 'YAML', mime: 'application/yaml' },
 		{ value: 'json', label: 'JSON', mime: 'application/json' },
 		{ value: 'toml', label: 'TOML', mime: 'application/toml' }
-	];
+	] as const;
 
 	let search = $state('');
 	let filter = $state('all');
@@ -63,7 +70,13 @@
 	const activeFilter = $derived(FILTERS.find((f) => f.value === filter) ?? FILTERS[0]);
 	const format = $derived(FORMATS.find((f) => f.value === lang.current) ?? FORMATS[0]);
 	const hasConfig = $derived(Object.keys(config ?? {}).length > 0);
-	const filtered = $derived(filterConfig(config ?? {}, filter, search));
+	const sourceCounts = $derived(
+		[...Map.groupBy(Object.values(sources).flat(), (s) => s)]
+			.map(([name, hits]) => ({ name, count: hits.length }))
+			.sort((a, b) => a.name.localeCompare(b.name))
+	);
+	const filtered = $derived(filterConfig(bySource(config ?? {}, source), filter, search));
+	const fileName = $derived(`${source === 'all' ? env.current : source}.${format.value}`);
 	const hasMatches = $derived(Object.keys(filtered).length > 0);
 
 	const formatted = $derived.by(() => {
@@ -81,14 +94,75 @@
 		}
 	});
 
-	const html = $derived(
-		shiki && formatted
-			? shiki.codeToHtml(formatted, {
+	const lines = $derived.by(() => {
+		if (!formatted) return [];
+		const tokens: ThemedToken[][] = shiki
+			? shiki.codeToTokens(formatted, {
 					lang: format.value,
 					themes: { light: 'catppuccin-latte', dark: 'catppuccin-macchiato' }
-				})
-			: null
-	);
+				}).tokens
+			: formatted.split('\n').map((content) => [{ content, offset: 0 }]);
+		const owners = source === 'all' ? entrySources(formatted, format.value) : [];
+		return tokens.map((line, i) => ({ tokens: line, sources: owners[i] ?? [] }));
+	});
+
+	// Keeps the named entries that came from the source, like http.routers.<name>.
+	function bySource(config: TraefikConfig, source: string): TraefikConfig {
+		if (source === 'all') return config;
+		const result: Record<string, Sections> = {};
+		for (const [proto, sections] of Object.entries(config)) {
+			for (const [section, entries] of Object.entries(sections as Sections)) {
+				const kept = Object.entries(entries ?? {}).filter(([name]) =>
+					sources[`${proto}.${section}/${name}`]?.includes(source)
+				);
+				if (kept.length === 0) continue;
+				result[proto] ??= {};
+				result[proto][section] = Object.fromEntries(kept);
+			}
+		}
+		return result;
+	}
+
+	// The sources of the entry each line opens, if it opens one.
+	function entrySources(text: string, format: string) {
+		const path: string[] = [];
+		let prev = '';
+		return text.split('\n').map((line) => {
+			let key;
+			try {
+				key = format === 'toml' ? tomlEntry(line) : nestedEntry(line, format, path);
+			} catch {
+				return undefined;
+			}
+			if (!key || key === prev) return undefined;
+			prev = key;
+			return sources[key];
+		});
+	}
+
+	// YAML and JSON indent two spaces per level, JSON one level deeper for its outer braces.
+	function nestedEntry(line: string, format: string, path: string[]) {
+		const depth = line.search(/\S/) / 2 - (format === 'json' ? 1 : 0);
+		if (!Number.isInteger(depth) || depth < 0 || depth > 2) return;
+		path[depth] =
+			format === 'json'
+				? JSON.parse(/^\s*("(?:[^"\\]|\\.)*"):/.exec(line)?.[1] ?? '')
+				: Object.keys(YAML.parse(line))[0];
+		path.length = depth + 1;
+		if (depth === 2) return `${path[0]}.${path[1]}/${path[2]}`;
+	}
+
+	// TOML opens entries with table headers like [http.routers.web] or [http.routers.web.tls].
+	function tomlEntry(line: string) {
+		if (!line.startsWith('[')) return;
+		let node = fromTOML(line);
+		const keys = [0, 1, 2].map(() => {
+			const key = Object.keys(node)[0];
+			node = node[key] as Record<string, unknown>;
+			return key;
+		});
+		return `${keys[0]}.${keys[1]}/${keys[2]}`;
+	}
 
 	// Keeps entries whose name or content contains the query, so hosts and server URLs match too.
 	function filterConfig(config: TraefikConfig, filter: string, query: string) {
@@ -116,6 +190,7 @@
 	function resetFilters() {
 		search = '';
 		filter = 'all';
+		source = 'all';
 	}
 
 	async function copy() {
@@ -132,7 +207,7 @@
 		const url = URL.createObjectURL(new Blob([formatted], { type: format.mime }));
 		const a = document.createElement('a');
 		a.href = url;
-		a.download = `${env.current}.${format.value}`;
+		a.download = fileName;
 		document.body.appendChild(a);
 		a.click();
 		document.body.removeChild(a);
@@ -174,6 +249,31 @@
 				</InputGroup.Addon>
 			{/if}
 		</InputGroup.Root>
+
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}
+					<Button {...props} variant="outline" title="Filter by source">
+						<ServerIcon data-icon="inline-start" />
+						{source === 'all' ? 'All sources' : source}
+					</Button>
+				{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="end">
+				<DropdownMenu.Group>
+					<DropdownMenu.RadioGroup bind:value={source}>
+						<DropdownMenu.RadioItem value="all">All sources</DropdownMenu.RadioItem>
+						<DropdownMenu.Separator />
+						{#each sourceCounts as s (s.name)}
+							<DropdownMenu.RadioItem value={s.name}>
+								{s.name}
+								<DropdownMenu.Shortcut>{s.count}</DropdownMenu.Shortcut>
+							</DropdownMenu.RadioItem>
+						{/each}
+					</DropdownMenu.RadioGroup>
+				</DropdownMenu.Group>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
 
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger>
@@ -227,8 +327,8 @@
 				<Button
 					variant="ghost"
 					size="icon-sm"
-					aria-label="Download {env.current}.{format.value}"
-					title="Download {env.current}.{format.value}"
+					aria-label="Download {fileName}"
+					title="Download {fileName}"
 					disabled={!hasMatches || !formatted}
 					onclick={download}
 				>
@@ -248,7 +348,8 @@
 						{#if search.trim()}
 							Nothing {filter === 'all' ? '' : `in ${activeFilter.noun} `}matches "{search.trim()}".
 						{:else}
-							There are no {activeFilter.noun} in this environment.
+							There are no {activeFilter.noun}
+							{source === 'all' ? 'in this environment' : `from ${source}`}.
 						{/if}
 					</Empty.Description>
 				</Empty.Header>
@@ -273,12 +374,25 @@
 			</Empty.Root>
 		{:else}
 			<ScrollArea.Root orientation="horizontal">
-				<div class="code text-sm leading-relaxed">
-					{#if html}
-						{@html html}
-					{:else}
-						<pre>{formatted}</pre>
-					{/if}
+				<div class="code w-max min-w-full px-4 py-3 font-mono text-sm leading-relaxed">
+					{#each lines as line}
+						<div class="flex min-h-lh items-center justify-between gap-4">
+							<span class="shiki whitespace-pre"
+								>{#each line.tokens as token}<span
+										style={stringifyTokenStyle(token.htmlStyle ?? {})}>{token.content}</span
+									>{/each}</span
+							>
+							{#if line.sources.length > 0}
+								<span class="flex gap-1 select-none">
+									{#each line.sources as s (s)}
+										<button title="Show only config from {s}" onclick={() => (source = s)}>
+											<Badge variant="outline" class="font-sans hover:bg-muted">{s}</Badge>
+										</button>
+									{/each}
+								</span>
+							{/if}
+						</div>
+					{/each}
 				</div>
 			</ScrollArea.Root>
 		{/if}
@@ -286,13 +400,7 @@
 {/if}
 
 <style>
-	.code :global(pre) {
-		margin: 0;
-		padding: 0.75rem 1rem;
-		background: transparent !important;
-	}
-	:global(.dark) .code :global(.shiki),
-	:global(.dark) .code :global(.shiki span) {
+	:global(.dark) .shiki span {
 		color: var(--shiki-dark) !important;
 		font-style: var(--shiki-dark-font-style) !important;
 		font-weight: var(--shiki-dark-font-weight) !important;

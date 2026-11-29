@@ -77,6 +77,20 @@ func TestIdenticalEntriesAreNotCollisions(t *testing.T) {
 	assert.Empty(t, s.Snapshot("").Collisions)
 }
 
+func TestSourcesNameWhereEachEntryCameFrom(t *testing.T) {
+	t.Parallel()
+	s := newState(t)
+	s.setLocal("", httpConfig(t, "dash"))
+	connect(s, "", "a", webApp(t, "http://10.0.0.1:80"))
+	connect(s, "", "b", webApp(t, "http://10.0.0.2:80"))
+
+	assert.Equal(t, map[string][]string{
+		"http.routers/dash": {localSource},
+		"http.routers/web":  {"a", "b"},
+		"http.services/web": {"a", "b"},
+	}, s.Snapshot("").Sources)
+}
+
 func TestUnknownFieldsPassThrough(t *testing.T) {
 	t.Parallel()
 	s := newState(t)

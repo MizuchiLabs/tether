@@ -40,6 +40,8 @@ type Snapshot struct {
 	Agents     []Agent         `json:"agents"`
 	Collisions []Collision     `json:"collisions"`
 	Shared     []SharedService `json:"shared"`
+	// Sources maps each named entry, like "http.routers/web", to the sources it came from.
+	Sources map[string][]string `json:"sources"`
 }
 
 type environment struct {
@@ -98,6 +100,9 @@ func (s *State) AgentConnected(env, name, addr string) {
 	}
 	if a.conns > 0 {
 		slog.Warn("Multiple agents share the same name", "agent", name, "env", envName(env), "addr", addr)
+	}
+	if name == localSource {
+		slog.Warn("Rename agent local, the local config file uses that name", "env", envName(env), "addr", addr)
 	}
 	a.conns++
 	a.Connected = true
@@ -245,7 +250,9 @@ func (s *State) rebuild(env string) {
 		}
 	}
 
-	e.snapshot = &Snapshot{Config: m.result(), Agents: agents, Collisions: m.collisions, Shared: shared}
+	e.snapshot = &Snapshot{
+		Config: m.result(), Agents: agents, Collisions: m.collisions, Shared: shared, Sources: m.origins,
+	}
 	for _, ch := range s.subscribers[envName(env)] {
 		// Drop the stale snapshot so slow clients always get the latest.
 		select {

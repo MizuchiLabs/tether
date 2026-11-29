@@ -28,6 +28,7 @@ type SharedService struct {
 type merger struct {
 	cfg        Config
 	owners     map[string]string
+	origins    map[string][]string
 	sources    map[string]Config
 	collisions []Collision
 	shared     map[string]*SharedService
@@ -37,6 +38,7 @@ func newMerger() *merger {
 	return &merger{
 		cfg:     Config{},
 		owners:  make(map[string]string),
+		origins: make(map[string][]string),
 		sources: make(map[string]Config),
 		shared:  make(map[string]*SharedService),
 	}
@@ -118,6 +120,7 @@ services:
 			m.shared[name] = s
 		}
 		s.Agents = append(s.Agents, source)
+		m.origins["http.services/"+name] = s.Agents
 		s.Servers = s.Servers[:0]
 		servers, _ := asMap(merged["loadBalancer"])["servers"].([]any)
 		for _, srv := range servers {
@@ -138,12 +141,15 @@ func (m *merger) merge(source, kind string, dst, src map[string]any) map[string]
 	for name, v := range src {
 		key := kind + "/" + name
 		if owner, taken := m.owners[key]; taken {
-			if !reflect.DeepEqual(dst[name], v) {
+			if reflect.DeepEqual(dst[name], v) {
+				m.origins[key] = append(m.origins[key], source)
+			} else {
 				m.collisions = append(m.collisions, Collision{Kind: kind, Name: name, Source: source, Owner: owner})
 			}
 			continue
 		}
 		m.owners[key] = source
+		m.origins[key] = []string{source}
 		dst[name] = v
 	}
 	return dst

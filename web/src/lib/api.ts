@@ -72,6 +72,8 @@ export type Snapshot = {
 	agents: Agent[] | null;
 	collisions: Collision[] | null;
 	shared: SharedService[] | null;
+	// Sources per named entry, keyed like "http.routers/<name>".
+	sources: Record<string, string[]> | null;
 };
 
 export const api = {

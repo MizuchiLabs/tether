@@ -5,6 +5,7 @@ class Live {
 	envs = $state.raw<string[] | null>(null);
 	snapshot = $state.raw<Snapshot | null>(null);
 	offline = $state(false);
+	source = $state('all');
 
 	async refreshEnvs() {
 		try {
@@ -41,6 +42,7 @@ class Live {
 		};
 
 		this.snapshot = null;
+		this.source = 'all';
 		open();
 
 		return () => {

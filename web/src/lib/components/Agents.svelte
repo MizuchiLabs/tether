@@ -11,8 +11,14 @@
 	let {
 		agents,
 		collisions,
-		shared
-	}: { agents: Agent[]; collisions: Collision[]; shared: SharedService[] } = $props();
+		shared,
+		source = $bindable()
+	}: {
+		agents: Agent[];
+		collisions: Collision[];
+		shared: SharedService[];
+		source: string;
+	} = $props();
 
 	// Matches expireAfter in the backend.
 	const EXPIRE_MS = 30_000;
@@ -69,10 +75,16 @@
 				</Table.Header>
 				<Table.Body>
 					{#each agents as agent (agent.name)}
-						<Table.Row>
+						<Table.Row data-state={source === agent.name ? 'selected' : undefined}>
 							<Table.Cell>
 								<div class="flex flex-col">
-									<span class="font-medium">{agent.name}</span>
+									<button
+										class="w-fit font-medium hover:underline"
+										title="Show only config from {agent.name}"
+										onclick={() => (source = source === agent.name ? 'all' : agent.name)}
+									>
+										{agent.name}
+									</button>
 									<span class="font-mono text-xs text-muted-foreground">{agent.addr}</span>
 								</div>
 							</Table.Cell>

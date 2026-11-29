@@ -47,7 +47,12 @@
 			agents={live.snapshot.agents ?? []}
 			collisions={live.snapshot.collisions ?? []}
 			shared={live.snapshot.shared ?? []}
+			bind:source={live.source}
 		/>
-		<Config config={live.snapshot.config} />
+		<Config
+			config={live.snapshot.config}
+			sources={live.snapshot.sources ?? {}}
+			bind:source={live.source}
+		/>
 	{/if}
 </div>
