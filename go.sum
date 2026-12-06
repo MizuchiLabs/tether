@@ -18,8 +18,8 @@ github.com/klauspost/compress v1.18.0 h1:c/Cqfb0r+Yi+JtIEq73FWXVkRonBlf0CRNYc8Zt
 github.com/klauspost/compress v1.18.0/go.mod h1:2Pp+KzxcywXVXMr50+X0Q/Lsb43OQHYWRCY2AiWywWQ=
 github.com/mizuchilabs/kata v0.2.1 h1:5mcuCcVn2t7sVuBG5P3W0d1s3C4Cl9KH6asgpC9bIxk=
 github.com/mizuchilabs/kata v0.2.1/go.mod h1:9aRhM446S48WX+1pe4HT7hU8CJ7g90ykbR5EEsfweGA=
-github.com/mizuchilabs/nushi v0.4.0 h1:PLAgEoqtUd898PpTu85i7NhfxtUZpfPdcXjk1Y0q8ug=
-github.com/mizuchilabs/nushi v0.4.0/go.mod h1:1K+EVvKRzKpE5eFbydwrLoRVtOO/c78+kOmOcZfBIwk=
+github.com/mizuchilabs/nushi v0.5.0 h1:g/nX5XvDSk6TPma74HF24+jCA6S1rcZ4qXBB49o6+W8=
+github.com/mizuchilabs/nushi v0.5.0/go.mod h1:1K+EVvKRzKpE5eFbydwrLoRVtOO/c78+kOmOcZfBIwk=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/unrolled/secure v1.18.0 h1:NfL/H0WI3KLnW9fp6OuTSQ7hHArfnRri/9hddUT9Acs=

@@ -8,5 +8,5 @@ export const prerender = true;
 export async function load() {
 	const session = await api.session().catch(() => null);
 	if (session) loggedIn.current = session.signed_in;
-	return { mode: session?.mode ?? 'password' };
+	return { mode: session?.mode ?? 'password', oidcHost: session?.oidc_host };
 }

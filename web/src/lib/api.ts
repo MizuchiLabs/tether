@@ -32,6 +32,7 @@ export async function client<T>(endpoint: string, options?: RequestInit): Promis
 export type Session = {
 	mode: 'none' | 'password' | 'oidc';
 	signed_in: boolean;
+	oidc_host?: string;
 };
 
 export type Agent = {

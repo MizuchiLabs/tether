@@ -23,5 +23,5 @@
 		<AppFooter />
 	</div>
 {:else}
-	<Login mode={data.mode} />
+	<Login mode={data.mode} oidcHost={data.oidcHost} />
 {/if}
