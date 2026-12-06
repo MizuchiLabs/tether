@@ -7,7 +7,6 @@
 	viewBox="262.9649 167.178 101.6002 91.198"
 	width="256px"
 	height="229.790236220416px"
-	preserveAspectRatio="none"
 	xmlns:xlink="http://www.w3.org/1999/xlink"
 	{...restProps}
 	><defs
