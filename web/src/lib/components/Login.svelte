@@ -60,6 +60,8 @@
 			<Button href={signInUrl} data-sveltekit-reload autofocus>Continue to {oidcHost}</Button>
 		{:else}
 			<form onsubmit={login} class="w-full">
+				<!-- Password managers file a login under its username. -->
+				<input type="text" autocomplete="username" value="tether" hidden readonly />
 				<Field.FieldGroup>
 					<Field.Field data-invalid={!!error || undefined}>
 						<Field.FieldLabel for="password">Password</Field.FieldLabel>
