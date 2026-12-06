@@ -104,7 +104,7 @@
 			{#if mode === 'oidc'}
 				Use your account to open Tether.
 			{:else}
-				Use the password from <code>TETHER_PASSWORD</code>.
+				Enter the password to open Tether.
 			{/if}
 		</Empty.Description>
 	</Empty.Header>
