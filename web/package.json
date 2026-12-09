@@ -35,7 +35,7 @@
 		"@tailwindcss/vite": "^4.3.4",
 		"@types/node": "^26.6.6",
 		"@typescript/native": "npm:typescript@^7.0.2",
-		"bits-ui": "2.22.0",
+		"bits-ui": "2.24.0",
 		"clsx": "^2.1.1",
 		"cn": "^0.5.2",
 		"js-toml": "^2.0.1",
@@ -56,5 +56,5 @@
 		"vite": "^8.3.6",
 		"yaml": "^2.9.1"
 	},
-	"packageManager": "pnpm@12.26.0"
+	"packageManager": "pnpm@12.27.0"
 }
