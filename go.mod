@@ -3,7 +3,7 @@ module github.com/mizuchilabs/tether
 go 1.27.5
 
 require (
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-chi/httplog/v3 v3.5.0
@@ -11,7 +11,7 @@ require (
 	github.com/mizuchilabs/kata v0.2.1
 	github.com/stretchr/testify v1.12.1
 	github.com/unrolled/secure v1.18.0
-	github.com/urfave/cli/v3 v3.15.2
+	github.com/urfave/cli/v3 v3.16.0
 	github.com/vearutop/statigz v1.5.0
 	go.yaml.in/yaml/v4 v4.0.0
 )
