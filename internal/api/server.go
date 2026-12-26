@@ -73,7 +73,7 @@ func routes(ctx context.Context, st *state.State, guard *nushi.Guard, noWeb bool
 	}
 	mux.Group(func(r chi.Router) {
 		r.Use(guard.Require)
-		r.Get("/api/ws", agentWS(st))
+		r.Get("/api/ws", agentWS(st, guard))
 		r.Get("/api/events", eventStream(ctx, st))
 		r.Get("/api/envs", func(w http.ResponseWriter, _ *http.Request) {
 			writeJSON(w, st.EnvNames())

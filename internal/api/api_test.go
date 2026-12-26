@@ -7,6 +7,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -51,6 +53,28 @@ func TestRoutesNeedSignIn(t *testing.T) {
 			assert.Equal(t, tt.want, w.Code)
 		})
 	}
+}
+
+func TestAgentAddrComesFromTheProxy(t *testing.T) {
+	t.Parallel()
+	const token = "0123456789abcdef0123456789abcdef"
+	st, err := state.New(t.Context(), "")
+	require.NoError(t, err)
+	guard, err := nushi.New("tether", nushi.Config{Password: "correct horse battery", APITokens: []string{token}})
+	require.NoError(t, err)
+	srv := httptest.NewServer(routes(t.Context(), st, guard, true))
+	t.Cleanup(srv.Close)
+
+	c, _, err := websocket.Dial(t.Context(), srv.URL+"/api/ws", &websocket.DialOptions{HTTPHeader: http.Header{
+		"Authorization":   {"Bearer " + token},
+		"X-Forwarded-For": {"203.0.113.9"},
+	}})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = c.CloseNow() })
+	require.NoError(t, wsjson.Write(t.Context(), c, map[string]any{"name": "a", "config": map[string]any{}}))
+
+	require.Eventually(t, func() bool { return len(st.Snapshot("").Agents) == 1 }, 2*time.Second, 10*time.Millisecond)
+	assert.Equal(t, "203.0.113.9", st.Snapshot("").Agents[0].Addr)
 }
 
 func TestPublishConfigWaitsForWarmup(t *testing.T) {

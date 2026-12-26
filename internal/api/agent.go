@@ -4,13 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
-	"net"
 	"net/http"
 	"time"
 
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
-	"github.com/go-chi/chi/v5/middleware"
+
+	"github.com/mizuchilabs/nushi"
 
 	"github.com/mizuchilabs/tether/internal/state"
 )
@@ -24,7 +24,7 @@ type updateRequest struct {
 }
 
 // agentWS accepts WebSocket connections from agents pushing config updates.
-func agentWS(st *state.State) http.HandlerFunc {
+func agentWS(st *state.State, guard *nushi.Guard) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		c, err := websocket.Accept(w, r, nil)
 		if err != nil {
@@ -37,10 +37,7 @@ func agentWS(st *state.State) http.HandlerFunc {
 		defer cancel()
 		go keepAlive(ctx, c)
 
-		addr := middleware.GetClientIP(r.Context())
-		if addr == "" {
-			addr, _, _ = net.SplitHostPort(r.RemoteAddr)
-		}
+		addr := guard.ClientAddr(r).String()
 
 		var env, name string
 		defer func() {
