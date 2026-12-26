@@ -9,8 +9,17 @@
 	import { env } from '#lib/store.svelte.js';
 	import { LogOut, Moon, Sun } from '@lucide/svelte';
 	import { toggleMode } from 'mode-watcher';
+	import { toast } from 'svelte-sonner';
 
 	const { canSignOut }: { canSignOut: boolean } = $props();
+
+	async function logout() {
+		try {
+			await api.logout();
+		} catch {
+			toast.error("Couldn't log out, try again.");
+		}
+	}
 </script>
 
 <header
@@ -69,7 +78,7 @@
 				variant="ghost"
 				size="icon-sm"
 				class="rounded-full hover:bg-destructive/10 hover:text-destructive"
-				onclick={api.logout}
+				onclick={logout}
 				aria-label="Log out"
 				title="Log out"
 			>

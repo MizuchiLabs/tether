@@ -21,8 +21,12 @@ export async function client<T>(endpoint: string, options?: RequestInit): Promis
 
 	if (!response.ok) {
 		if (response.status === 401) loggedIn.current = false;
-		const body = (await response.text()).trim();
-		throw new ApiError(response.status, body || response.statusText || `Error ${response.status}`);
+		const isProblem = response.headers.get('Content-Type') === 'application/problem+json';
+		const message = isProblem ? (await response.json()).detail : (await response.text()).trim();
+		throw new ApiError(
+			response.status,
+			message || response.statusText || `Error ${response.status}`
+		);
 	}
 
 	const text = await response.text();
