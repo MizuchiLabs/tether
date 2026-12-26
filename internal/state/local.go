@@ -9,10 +9,14 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/fsnotify/fsnotify"
 	"go.yaml.in/yaml/v4"
 )
+
+// reloadDelay lets an editor finish, many empty the file before they write it.
+const reloadDelay = 100 * time.Millisecond
 
 // watchLocalFile loads the file into the default environment and reloads it on change.
 // A missing file is fine, it gets picked up once created.
@@ -35,15 +39,21 @@ func (s *State) watchLocalFile(ctx context.Context, path string) error {
 
 	go func() {
 		defer func() { _ = watcher.Close() }()
+		var settled <-chan time.Time
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case event := <-watcher.Events:
-				if filepath.Clean(event.Name) != path || !event.Has(fsnotify.Write) && !event.Has(fsnotify.Create) {
-					continue
+				if filepath.Clean(event.Name) == path && event.Op != fsnotify.Chmod {
+					settled = time.After(reloadDelay)
 				}
-				if err := s.loadLocalFile(path); err != nil {
+			case <-settled:
+				err := s.loadLocalFile(path)
+				if errors.Is(err, fs.ErrNotExist) {
+					slog.Info("Local config removed", "path", path)
+					s.setLocal(defaultEnv, nil)
+				} else if err != nil {
 					slog.Error("Failed to reload local config", "path", path, "error", err)
 				}
 			case err := <-watcher.Errors:

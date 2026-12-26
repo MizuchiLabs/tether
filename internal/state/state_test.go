@@ -238,4 +238,33 @@ func TestLocalFileReloads(t *testing.T) {
 	write("second")
 	require.Eventually(t, func() bool { return routers(s)["second"] != nil }, 2*time.Second, 10*time.Millisecond,
 		"watch should survive an atomic replace")
+
+	require.NoError(t, os.Remove(path))
+	require.Eventually(t, func() bool { return len(routers(s)) == 0 }, 2*time.Second, 10*time.Millisecond,
+		"deleting the file should drop its routes")
+}
+
+func TestLocalFileKeepsRoutesWhileSaving(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "dynamic.yml")
+	write := func(router string) {
+		body := `{"http": {"routers": {"` + router + `": {"service": "x"}}}}`
+		require.NoError(t, os.WriteFile(path, []byte(body), 0o600))
+	}
+	write("first")
+	s, err := New(t.Context(), path)
+	require.NoError(t, err)
+	updates := s.Subscribe("")
+
+	require.NoError(t, os.Truncate(path, 0))
+	time.Sleep(reloadDelay / 5)
+	write("second")
+
+	select {
+	case snap := <-updates:
+		assert.Contains(t, asMap(snap.Config.section("http")["routers"]), "second",
+			"the empty file in between should not be published")
+	case <-time.After(2 * time.Second):
+		t.Fatal("the saved file was not loaded")
+	}
 }
