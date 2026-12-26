@@ -45,8 +45,8 @@ services:
     ports:
       - 3000:3000
     environment:
-      - TETHER_PASSWORD=your-password # For the web UI
-      - TETHER_API_TOKEN=your-api-token # For agents and Traefik, at least 32 characters
+      - TETHER_PASSWORD=your-12-character-or-longer-password # For the web UI
+      - TETHER_API_TOKEN=your-32-character-or-longer-api-token # For agents and Traefik
     restart: unless-stopped
 ```
 
@@ -60,7 +60,7 @@ providers:
     endpoint: "http://tether:3000/config"
     pollInterval: "5s"
     headers:
-      Authorization: "Bearer your-api-token"
+      Authorization: "Bearer your-32-character-or-longer-api-token"
 ```
 
 ## Configuration

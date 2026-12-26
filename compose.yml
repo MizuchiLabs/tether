@@ -2,14 +2,11 @@ services:
   tether:
     image: ghcr.io/mizuchilabs/tether:latest
     container_name: tether
-    volumes:
-      # Mount the directory, not the file, so edits are picked up live.
-      # - /path/to/tether:/data # optional local config at /data/dynamic.yml
+    # volumes:
+    #   - /path/to/tether:/data # optional local config at /data/dynamic.yml
     environment:
-      - TETHER_PASSWORD=your-password
-      - TETHER_API_TOKEN=your-api-token
-    networks:
-      - proxy
+      - TETHER_PASSWORD=your-12-character-or-longer-password
+      - TETHER_API_TOKEN=your-32-character-or-longer-api-token
     labels:
       - traefik.enable=true
       - traefik.http.routers.tether.rule=Host(`tether.example.com`)
@@ -32,11 +29,5 @@ services:
       - --providers.docker.endpoint=unix:///var/run/docker.sock
       - --providers.docker.exposedbydefault=false
       - --providers.http.endpoint=http://tether:3000/config
-      - --providers.http.headers.Authorization=Bearer your-api-token
-    networks:
-      - proxy
+      - --providers.http.headers.Authorization=Bearer your-32-character-or-longer-api-token
     restart: unless-stopped
-
-networks:
-  proxy:
-    external: true
